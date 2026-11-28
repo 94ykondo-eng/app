@@ -730,7 +730,7 @@
   .pfs-av i{width:18px;height:18px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:#fff;font-style:normal}
   .pfs-night{display:inline-block;background:#EEF2FF;color:#3730A3;font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px}
   /* 閲覧モード: 基本情報・日程はサマリーに集約し、本体の該当行と見出しは隠す */
-  #add-panel.pf-mode-view :is(#pf-sec-basic,#pf-sec-dates,#pf-client-row,#ap-client-abbr-row,#pf-contact-row,#pf-address-row,#pf-dates-row,#ap-night-row,#pf-assignee-row,#ap-est-wrap){display:none!important}
+  #add-panel.pf-mode-view :is(#pf-sec-basic,#pf-sec-dates,#pf-client-row,#ap-client-abbr-row,#pf-contact-row,#pf-address-row,#pf-dates-row,#ap-night-row,#ap-stay-row,#pf-assignee-row,#ap-est-wrap){display:none!important}
   #add-panel.pf-mode-view #pf-sec-money{margin-top:4px;padding-top:0;border-top:none}
   #add-panel.pf-mode-view .pf-row.pf-empty{display:none!important}
   #add-panel.pf-mode-view .pf-val{border:none;background:transparent;padding:2px 0 0;min-height:0;font-size:14px;font-weight:600;color:var(--text)}
@@ -738,6 +738,43 @@
   #add-panel.pf-mode-view #ap-status{width:auto;min-width:120px;border-radius:999px;padding:5px 30px 5px 14px;font-weight:700;font-size:13px}
   #add-panel.pf-mode-view .pf-row{margin-bottom:12px}
   #add-panel.pf-mode-view #pf-memo-row .pf-label{display:none}   /* 見出し「メモ」と二重になるため */
+  /* v.167: 宿泊・前乗り */
+  .ap-stay-chk{flex:1;display:flex;align-items:center;gap:7px;font-size:13px;color:var(--text);cursor:pointer;padding:7px 9px;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg);min-height:34px;box-sizing:border-box;white-space:nowrap}
+  .ap-stay-chk input{width:16px;height:16px;flex-shrink:0;margin:0;cursor:pointer}
+  .cal-kyo.cal-stay{color:#6B21A8;background:#F3E8FF}
+  .cal-kyo.cal-stay .kyo-tag{color:#6B21A8}
+  .cal-kyo.cal-stay.pre{color:#9A3412;background:#FFEDD5;border-left:2px solid #F97316}
+  .cal-kyo.cal-stay.pre .kyo-tag{color:#9A3412}
+  .mdp-kyo.mdp-stay .mdp-kyo-tag{color:#6B21A8}.mdp-kyo.mdp-stay .mdp-kyo-name{color:#6B21A8}
+  .mdp-kyo.mdp-pre .mdp-kyo-tag{color:#9A3412}.mdp-kyo.mdp-pre .mdp-kyo-name{color:#9A3412}
+  .pfs-pill{display:inline-block;font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px;margin-right:4px}
+  /* v.166 ③: 折りたたみ */
+  .pf-fold-head{cursor:pointer;user-select:none}
+  .pf-fold-head:hover{color:var(--text)}
+  .pf-fold-chev{display:inline-block;width:12px;font-size:11px;transition:transform 0.15s;color:var(--text-muted)}
+  .pf-fold.collapsed .pf-fold-chev{transform:rotate(-90deg)}
+  .pf-fold.collapsed .pf-fold-body{display:none}
+  .pf-fold-empty{display:none;font-size:11px;color:var(--text-muted);font-weight:400;letter-spacing:0}
+  .pf-fold.collapsed[data-empty="1"] .pf-fold-empty{display:inline}
+  .pf-fold.collapsed .photo-section-title,.pf-fold.collapsed .panel-section-title{margin-bottom:0}
+  /* v.166 ④: 新規追加は必須を上、任意は畳む。DOMは共有なので新規モードだけ flex の order で並べ替える */
+  .pf-new-more{display:none;width:100%;text-align:left;background:var(--surface);border:1px dashed #93C5FD;color:var(--accent);border-radius:var(--radius);padding:9px 12px;font-size:13px;font-weight:600;cursor:pointer;margin:6px 0 4px}
+  .pf-new-more:hover{background:#EFF6FF}
+  .pf-new-more-sub{display:block;font-size:11px;color:var(--text-muted);font-weight:400;margin-top:2px}
+  #add-panel.pf-mode-new #pf-fields{display:flex;flex-direction:column}
+  #add-panel.pf-mode-new #pf-fields>*{order:10}
+  #add-panel.pf-mode-new #pf-name-row{order:1}
+  #add-panel.pf-mode-new #pf-sec-dates{order:2;margin-top:4px;padding-top:0;border-top:none}
+  #add-panel.pf-mode-new #ap-date-hint{order:3}
+  #add-panel.pf-mode-new #pf-dates-row{order:4}
+  #add-panel.pf-mode-new #ap-night-row{order:5}
+  #add-panel.pf-mode-new #ap-stay-row{order:5}
+  #add-panel.pf-mode-new #pf-assignee-row{order:6}
+  #add-panel.pf-mode-new #pf-new-more{order:7;display:block}
+  #add-panel.pf-mode-new #pf-sec-basic{margin-top:12px;padding-top:12px;border-top:1px solid var(--border)}
+  /* 必須の行は id で指定（既存テストが HTML の文字列を固定しているため、行に class を足さない） */
+  #add-panel.pf-mode-new:not(.pf-more-open) #pf-fields>*:not(#pf-name-row):not(#pf-sec-dates):not(#ap-date-hint):not(#pf-dates-row):not(#ap-night-row):not(#ap-stay-row):not(#pf-assignee-row):not(#pf-new-more){display:none!important}
+  #add-panel.pf-mode-new:not(.pf-more-open) #pf-new-more{display:block!important}
   #add-panel.pf-mode-view .pf-label{letter-spacing:0.04em}
   /* v.164: 案件パネルの文字サイズをカレンダー（日付12px・帯10px）に合わせて一段上げる。
      ・ラベル 10→12px、見出し 10→11px、タイトル 13→14px、入力と表示値 12→13px、ボタン 12→13px
@@ -1411,10 +1448,29 @@
                 <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">🌙 夜勤（翌朝まで）<span style="color:var(--text-muted);font-size:11px">／帯は翌日まで</span></span>
               </label>
             </div>
+            <!-- v.167: 宿泊・前乗り。宿泊数は自動（日数−1）、手入力で上書き可。カレンダーには帯の一段下にラベル -->
+            <div class="pf-row" id="ap-stay-row" style="margin-top:8px"><label class="pf-label">宿泊</label>
+              <span class="pf-val" id="view-stay" style="display:none"></span>
+              <div id="ap-stay-edit">
+                <div style="display:flex;gap:8px">
+                  <label class="ap-stay-chk"><input type="checkbox" id="ap-stay" onchange="_pfStayChanged()"> 🏨 宿泊あり</label>
+                  <label class="ap-stay-chk"><input type="checkbox" id="ap-pre" onchange="_pfStayChanged()"> 🚗 前乗りあり</label>
+                </div>
+                <div id="ap-stay-nights-row" style="display:none;align-items:center;gap:8px;margin-top:6px">
+                  <span style="font-size:12px;color:var(--text-muted);flex-shrink:0">宿泊数</span>
+                  <input class="pf-input" id="ap-stay-nights" type="number" min="0" step="1" inputmode="numeric" style="width:72px;padding:5px 8px" oninput="_pfStayChanged(true)">
+                  <span style="font-size:12px;color:var(--text-muted)">泊</span>
+                  <button type="button" id="ap-stay-auto" class="pf-link-btn" onclick="_pfStayAuto()" style="display:none">自動に戻す</button>
+                </div>
+                <div id="ap-stay-hint" style="font-size:11px;color:var(--text-muted);margin-top:4px;line-height:1.5"></div>
+              </div>
+            </div>
             <div class="pf-row" id="pf-assignee-row" style="margin-top:10px"><label class="pf-label">担当者</label>
               <span class="pf-val" id="view-assignee" style="display:none"></span>
               <div id="ap-assignee" style="border:1px solid var(--border);border-radius:var(--radius);padding:5px 8px;background:var(--bg);max-height:190px;overflow-y:auto;display:flex;flex-direction:column;gap:2px"></div>
             </div>
+            <!-- v.166: 新規追加では必須（案件名・日付・夜勤・担当者）だけ上に出し、残りはこのボタンで開く（CSSの order で並べ替え） -->
+            <button type="button" id="pf-new-more" class="pf-new-more" onclick="pfToggleNewMore()">▸ 詳細を入力 <span class="pf-new-more-sub">顧客・連絡先・住所・見積・メモ など</span></button>
             <div id="ap-barcolor-row" class="pf-row" style="display:none;margin-top:2px">
               <div id="ap-barcolor-picks"></div>
             </div>
@@ -1460,28 +1516,36 @@
           </div>
 
           <!-- 写真セクション -->
-          <div id="pf-photos-section" style="display:none">
+          <!-- v.166: 写真・資料・コメントは折りたたみ（空なら閉じて1行、タップで開く） -->
+          <div id="pf-photos-section" class="pf-fold" style="display:none">
             <div class="photo-section">
-              <div class="photo-section-title">
+              <div class="photo-section-title pf-fold-head" onclick="pfToggleFold('pf-photos-section')">
+                <span class="pf-fold-chev">▾</span>
                 📷 写真
                 <span id="pf-photo-date" style="font-size:10px;color:var(--text-muted);font-weight:400"></span>
                 <span id="pf-photo-count" style="font-size:10px;background:#DBEAFE;color:#1D4ED8;padding:1px 7px;border-radius:99px"></span>
+                <span class="pf-fold-empty">なし</span>
               </div>
-              <label class="photo-upload-btn" id="pf-photo-upload-label">
-                <input type="file" accept="image/*" multiple style="display:none" id="pf-photo-input" onchange="handlePhotoUpload(this)">
-                📷 写真を選択してアップロード
-              </label>
-              <div class="photo-grid" id="pf-photo-grid"></div>
+              <div class="pf-fold-body">
+                <label class="photo-upload-btn" id="pf-photo-upload-label">
+                  <input type="file" accept="image/*" multiple style="display:none" id="pf-photo-input" onchange="handlePhotoUpload(this)">
+                  📷 写真を選択してアップロード
+                </label>
+                <div class="photo-grid" id="pf-photo-grid"></div>
+              </div>
             </div>
           </div>
 
           <!-- 資料セクション -->
-          <div id="pf-docs-section" style="display:none">
+          <div id="pf-docs-section" class="pf-fold" style="display:none">
             <div class="photo-section">
-              <div class="photo-section-title">
+              <div class="photo-section-title pf-fold-head" onclick="pfToggleFold('pf-docs-section')">
+                <span class="pf-fold-chev">▾</span>
                 📎 資料
                 <span id="pf-doc-count" style="font-size:10px;background:#DBEAFE;color:#1D4ED8;padding:1px 7px;border-radius:99px"></span>
+                <span class="pf-fold-empty">なし</span>
               </div>
+              <div class="pf-fold-body">
               <div class="doc-list" id="pf-doc-list"></div>
               <div class="doc-add-row" id="pf-doc-add" style="display:none">
                 <div style="font-size:11px;color:var(--text-muted);line-height:1.5">図面・見積書・契約書などを登録できます。PDF・Excel・Word・画像・図面などをそのままアップロードできます。</div>
@@ -1498,17 +1562,25 @@
                 <input class="doc-input" id="pf-doc-url" placeholder="GoogleドライブやPDFの共有リンクを貼り付け">
                 <button class="doc-add-btn" onclick="addDoc()">＋ URLで資料を追加</button>
               </div>
+              </div>
             </div>
           </div>
 
           <!-- 閲覧時の追加情報（コメント） -->
-          <div id="pf-view-extra" style="display:none">
+          <div id="pf-view-extra" class="pf-fold" style="display:none">
             <hr class="panel-divider">
-            <div class="panel-section-title">コメント</div>
-            <div class="comment-list" id="pf-comments" style="margin-bottom:10px"></div>
-            <div class="comment-input-row">
-              <input class="comment-input" id="comment-in" placeholder="コメントを入力…">
-              <button class="send-btn" id="pf-send-btn">送信</button>
+            <div class="panel-section-title pf-fold-head" onclick="pfToggleFold('pf-view-extra')" style="display:flex;align-items:center;gap:6px">
+              <span class="pf-fold-chev">▾</span>
+              💬 コメント
+              <span id="pf-comment-count" style="font-size:10px;background:#DBEAFE;color:#1D4ED8;padding:1px 7px;border-radius:99px;letter-spacing:0"></span>
+              <span class="pf-fold-empty">なし</span>
+            </div>
+            <div class="pf-fold-body">
+              <div class="comment-list" id="pf-comments" style="margin-bottom:10px"></div>
+              <div class="comment-input-row">
+                <input class="comment-input" id="comment-in" placeholder="コメントを入力…">
+                <button class="send-btn" id="pf-send-btn">送信</button>
+              </div>
             </div>
           </div>
 
@@ -1924,7 +1996,7 @@ const DEMO_CASES = []
 
 
 const _today=new Date(); let currentUser=null, currentYear=_today.getFullYear(), currentMonth=_today.getMonth();
-const APP_VERSION = 'β v.165';   // ★変更するたびにこの数字を上げる（両画面に自動反映）
+const APP_VERSION = 'β v.167';   // ★変更するたびにこの数字を上げる（両画面に自動反映）
 function _applyVersion(){ document.querySelectorAll('.app-version').forEach(el=>el.textContent=APP_VERSION); }
 if(document.readyState!=='loading') _applyVersion(); else document.addEventListener('DOMContentLoaded', _applyVersion);
 let cases=[...DEMO_CASES], visibleMembers=new Set();
@@ -2245,6 +2317,7 @@ function apAddCase(){
     start:document.getElementById('ap-start').value,
     end:document.getElementById('ap-end').value,
     nightShift:!!document.getElementById('ap-night')?.checked,   // v.158
+    stay:!!document.getElementById('ap-stay')?.checked, stayNights:_pfStayNightsValue(), preNight:!!document.getElementById('ap-pre')?.checked,   // v.167
     status:document.getElementById('ap-status').value,
     est:parseInt(document.getElementById('ap-est').value)||0,
     memo:document.getElementById('ap-memo')?.value||'',warn:false,comments:[],
@@ -2359,7 +2432,8 @@ function handleDayTap(ds, t, fromTouch){
   // （.event-bar-spacer は段揃え用の見えない詰め物で独自ハンドラを持たないため、余白と同じく新規追加へ進める）
   if(t && (t.closest('.event-bar')||t.closest('.band-overlay-bar')||t.closest('.cal-memo'))) return;
   // v.158: 夜勤で伸びた翌日も「帯が見えている日」なので一覧に含める（表示合わせ）
-  const dayCases = (typeof visibleCases!=='undefined'?visibleCases:[]).filter(c=>c.start<=ds&&ds<=caseDispEnd(c));
+  // v.167: 前乗りの日も一覧に含める（その日の帯外ラベルから案件を開けるように）
+  const dayCases = (typeof visibleCases!=='undefined'?visibleCases:[]).filter(c=>(c.start<=ds&&ds<=caseDispEnd(c))||caseIsPreDay(c,ds));
   if(fromTouch){
     // モバイル(タッチ)：案件が1件以上ある日はポップアップで選ばせる（v.79仕様）
     if(dayCases.length>=1){ showDayPopup(ds, dayCases); return; }
@@ -2392,7 +2466,7 @@ function openCaseFromBar(caseId, ds, ev){
   }
   // v.158: 夜勤で伸びた翌日をタップした場合、実期間だけで絞るとタップした当の案件が
   //   一覧から漏れる（＝タップしても開けない）。表示上の終了日で絞る。
-  const list=(typeof visibleCases!=='undefined'?visibleCases:[]).filter(c=>c.start<=day&&day<=caseDispEnd(c));
+  const list=(typeof visibleCases!=='undefined'?visibleCases:[]).filter(c=>(c.start<=day&&day<=caseDispEnd(c))||caseIsPreDay(c,day));
   if(list.length>=1){ showDayPopup(day, list); return; }
   openDetail(caseId, day);          // 一覧が作れないときだけ従来どおり詳細へ
 }
@@ -2539,6 +2613,31 @@ function jpHoliday(ds){
   const y=parseInt(ds.slice(0,4),10); if(!y) return '';
   return _jpHolidayTable(y).get(ds)||'';
 }
+// v.167: 宿泊・前乗り
+//   c.stay(真偽)／c.stayNights(数値 or null=自動)／c.preNight(真偽)
+//   宿泊数: 自動 = 日数−1（最終日の夜は帰る）。手入力で上書き可（0〜日数）。
+//   前乗り: 開始日の前夜に1泊。常に1。
+//   ★表示と件数だけ。日報・勤怠・請求書・注文書には使わない（手当計算は別判断）。
+function caseDays(c){ if(!c||!c.start) return 0; const e=c.end||c.start; return e>c.start ? diffDaysStr(c.start,e)+1 : 1; }
+function caseStayAutoNights(c){ return Math.max(caseDays(c)-1, 0); }
+function caseStayNights(c){
+  if(!c||!c.stay) return 0;
+  const n=(c.stayNights===null||c.stayNights===undefined||c.stayNights==='')?NaN:parseInt(c.stayNights,10);
+  if(!isNaN(n) && n>=0) return Math.min(n, caseDays(c));
+  return caseStayAutoNights(c);
+}
+function casePreNights(c){ return (c&&c.preNight&&c.start)?1:0; }
+// その日の宿泊ラベル（'宿泊 2泊目' など）。泊る夜は開始日から順に割り当てる
+function caseStayDayLabel(c, ds){
+  if(!c||!c.start||!ds) return '';
+  const n=caseStayNights(c); if(!n) return '';
+  if(ds<c.start) return '';
+  const i=diffDaysStr(c.start, ds);           // 0 始まり
+  return (i>=0 && i<n) ? `宿泊 ${i+1}泊目` : '';
+}
+// 前乗りの日（開始日の前日）か
+function casePreDay(c){ return (c&&c.preNight&&c.start)?addDaysStr(c.start,-1):''; }
+function caseIsPreDay(c, ds){ return !!ds && casePreDay(c)===ds; }
 function diffDaysStr(a,b){
   return Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/86400000);
 }
@@ -3553,6 +3652,10 @@ function parseCases(data){
     address:  c.address  || '',
     start:    normalizeDate(c.start),
     end:      normalizeDate(c.end),
+    // v.167: 宿泊・前乗り（表示と件数のみ）
+    stay: c.stay===true || c.stay==='true' || c.stay==='TRUE',
+    stayNights: (c.stayNights===null||c.stayNights===undefined||c.stayNights==='')?null:(isNaN(parseInt(c.stayNights,10))?null:parseInt(c.stayNights,10)),
+    preNight: c.preNight===true || c.preNight==='true' || c.preNight==='TRUE',
     // v.158: 夜勤フラグ。カレンダーの帯だけ翌日まで伸ばすための表示用フラグ。
     //   ★parseCases はホワイトリスト方式なので、ここに書かないとGASから来た値が落ちる。
     nightShift: c.nightShift===true || c.nightShift==='true' || c.nightShift==='TRUE',
@@ -4109,7 +4212,7 @@ async function saveCase_GAS(c, op){
   } : {};
   await gasPost({ action:'saveCase', ..._op, case:{
     id: String(c.id), name: c.name, client: c.client, clientAbbr: c.clientAbbr||'', contact: c.contact,
-    address: c.address, start: c.start, end: c.end, nightShift: !!c.nightShift, assignee: c.assignee,
+    address: c.address, start: c.start, end: c.end, nightShift: !!c.nightShift, stay: !!c.stay, stayNights: (c.stayNights===null||c.stayNights===undefined)?'':c.stayNights, preNight: !!c.preNight, assignee: c.assignee,
     assignees: JSON.stringify(c.assignees||[c.assignee||''].filter(Boolean)),
     barColor: c.barColor||'',
     status: c.status, est: c.est, estDaily: JSON.stringify(c.estDaily||{}), memo: c.memo, warn: c.warn,
@@ -4484,6 +4587,7 @@ function renderPhotoSection(caseId){
   const dateEl = document.getElementById('pf-photo-date');
   if(dateEl) dateEl.textContent = '';
   if(count) count.textContent = photos.length > 0 ? photos.length+'枚' : '';
+  _pfFoldSet('pf-photos-section', photos.length);   // v.166
 
   grid.innerHTML = photos.map(p=>`
     <div class="photo-thumb" id="photo-thumb-${p.id}">
@@ -4671,6 +4775,7 @@ function renderDocSection(caseId){
   const _c=cases.find(x=>String(x.id)===String(caseId));
   const docs=(_c&&Array.isArray(_c.docs))?_c.docs:[];
   if(count) count.textContent = docs.length>0 ? docs.length+'件' : '';
+  _pfFoldSet('pf-docs-section', docs.length);   // v.166
   list.innerHTML = docs.length
     ? docs.map(d=>`
       <div class="doc-item" id="doc-item-${d.id}">
@@ -6003,6 +6108,7 @@ function closeAddPanel(){
     const el=document.getElementById(id); if(el) el.value='';
   });
   { const _nt=document.getElementById('ap-night'); if(_nt) _nt.checked=false; }   // v.158
+  _pfStayFill(null);   // v.167
 }
 
 function showPanelCloseBtn(){
@@ -6044,7 +6150,10 @@ function showDayPopup(ds, dayCases){
     const fg=caseBarFg(c);    // 文字・ボーダー色
     // その日の協力会社（カレンダーの .cal-kyo と同じ内容）をポップアップにも表示（v.98）
     const _kyoLabel=caseVendorDayLabel(c, ds);
-    const kyoStr=_kyoLabel?`<div class="mdp-kyo"><span class="mdp-kyo-tag">${_caseVendorDayTag(c, ds)}</span><span class="mdp-kyo-name">${escHtml(_kyoLabel)}</span></div>`:'';
+    let kyoStr=_kyoLabel?`<div class="mdp-kyo"><span class="mdp-kyo-tag">${_caseVendorDayTag(c, ds)}</span><span class="mdp-kyo-name">${escHtml(_kyoLabel)}</span></div>`:'';
+    // v.167: 宿泊・前乗り
+    { const st=caseStayDayLabel(c, ds); if(st) kyoStr=`<div class="mdp-kyo mdp-stay"><span class="mdp-kyo-tag">🏨</span><span class="mdp-kyo-name">${escHtml(st)}</span></div>`+kyoStr;
+      if(caseIsPreDay(c, ds)) kyoStr=`<div class="mdp-kyo mdp-pre"><span class="mdp-kyo-tag">🚗</span><span class="mdp-kyo-name">前乗り（翌日から）</span></div>`+kyoStr; }
     // v.133: モバイルは長押しを廃止したので、移動/コピーはここから開く（管理者のみ）
     const moveBtn=(IS_MOBILE()&&isAdmin())
       ? `<button type="button" class="mdp-move" onclick="event.stopPropagation();closeDayPopup();openCaseMoveDialog('${c.id}')" title="移動 / コピー">⇄</button>`
@@ -6702,12 +6811,16 @@ function renderCal(){
   //   空きスペーサー（幽霊空き段）を漏らしていた。セグメント単位＋不動点伝播で漏れを断つ。
 
   // (1) 各セルの「実協ラベルがある段」を集める（伝播の起点）
-  const needKyo = {};                       // idx -> Set(row)
-  cells.forEach((_,i)=>{ needKyo[i]=new Set(); });
+  // v.167: 1段の下に複数のサブ行（宿泊＋協）が来るようになったので、Set(row) → Map(row→本数) にした。
+  //   has(r) は「1本以上要る」、get(r) は本数。伝播は本数の最大値で揃える。
+  const needKyo = {};                       // idx -> Map(row -> count)
+  cells.forEach((_,i)=>{ needKyo[i]=new Map(); });
+  const _subCount=(c,ds)=> (caseStayDayLabel(c,ds)?1:0) + (caseVendorDayLabel(c,ds)?1:0);
   cells.forEach((cell,i)=>{
     if(!cell.ds) return;
     cellCases[i].forEach(c=>{
-      if(caseVendorDayLabel(c, cell.ds)) needKyo[i].add(caseRow[c.id]||0);
+      const n=_subCount(c, cell.ds);
+      if(n){ const r=caseRow[c.id]||0; needKyo[i].set(r, Math.max(needKyo[i].get(r)||0, n)); }
     });
   });
 
@@ -6737,12 +6850,15 @@ function renderCal(){
     _kyoChanged=false;
     bandSegs.forEach(seg=>{
       for(let r=0; r<seg.rB; r++){
-        if(seg.cells.some(i=>needKyo[i].has(r))){
-          seg.cells.forEach(i=>{ if(!needKyo[i].has(r)){ needKyo[i].add(r); _kyoChanged=true; } });
+        const mx=Math.max(0, ...seg.cells.map(i=>needKyo[i].get(r)||0));
+        if(mx>0){
+          seg.cells.forEach(i=>{ if((needKyo[i].get(r)||0)<mx){ needKyo[i].set(r, mx); _kyoChanged=true; } });
         }
       }
     });
   }
+  // v.167: その日が「前乗りの日」になる案件（表示対象の案件のみ）
+  const _preCasesForCell=ds=>ds?sorted.filter(c=>caseIsPreDay(c,ds)):[];
   const _kyoSpacer=()=>{
     // .cal-kyo と同じ箱（高さ16/12px + 下マージン1px）。クリックはセルへ透過させる。
     const sp=document.createElement('div');
@@ -6775,7 +6891,7 @@ function renderCal(){
         spacer.style.cssText=`min-height:${_spH}px;max-height:${_spH}px;margin-bottom:1px;flex-shrink:0;pointer-events:none;`;
         cell.el.appendChild(spacer);
         // この週・この段に協ラベルの予約があり、かつこのセルを下段の帯が通るなら高さを確保（v.93→v.94→v.107）
-        if(needKyo[idx] && needKyo[idx].has(row)) cell.el.appendChild(_kyoSpacer());
+        if(needKyo[idx] && needKyo[idx].has(row)){ for(let k=0;k<needKyo[idx].get(row);k++) cell.el.appendChild(_kyoSpacer()); }
         continue;
       }
 
@@ -6851,6 +6967,18 @@ function renderCal(){
       // その案件の帯の直下に、その日の協力会社ラベルを表示（高さは帯と同じ16px）
       // 前月・翌月にはみ出したセルでも、実際にその日に案件がある以上は協力会社情報も表示する
       {
+        let placed=0;
+        // v.167: 宿泊ラベル（協より上）。スマホは「宿N」に短縮
+        const stayLabel=caseStayDayLabel(c, cell.ds);
+        if(stayLabel){
+          const sc=document.createElement('div');
+          sc.className='cal-kyo cal-stay';
+          sc.dataset.caseid=c.id;
+          const _short=stayLabel.replace('宿泊 ','').replace('泊目','');
+          sc.innerHTML=`<span class="kyo-tag">🏨</span><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${IS_MOBILE()?('宿'+_short):escHtml(stayLabel)}</span>`;
+          sc.onclick=e=>{e.stopPropagation(); openCaseFromBar(c.id, cell.ds, e);};
+          cell.el.appendChild(sc); placed++;
+        }
         const kyoLabel=caseVendorDayLabel(c, cell.ds);
         if(kyoLabel){
           const kyoTag=_caseVendorDayTag(c, cell.ds);
@@ -6859,14 +6987,26 @@ function renderCal(){
           kc.dataset.caseid=c.id;
           kc.innerHTML=`<span class="kyo-tag">${kyoTag}</span><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(kyoLabel)}</span>`;
           kc.onclick=e=>{e.stopPropagation(); openCaseFromBar(c.id, cell.ds, e);};
-          cell.el.appendChild(kc);
-        } else if(needKyo[idx] && needKyo[idx].has(row)){
-          // 同じ帯セグメントの並びに協ラベルの日があり、この段より下を帯が通る → 無い日も高さを揃える（v.107）
-          cell.el.appendChild(_kyoSpacer());
+          cell.el.appendChild(kc); placed++;
         }
+        // 同じ帯セグメントの並びにサブ行の日があり、この段より下を帯が通る → 無い日も高さを揃える（v.107／v.167 本数対応）
+        const need=(needKyo[idx] && needKyo[idx].get(row))||0;
+        for(let k=placed;k<need;k++) cell.el.appendChild(_kyoSpacer());
       }
     }
 
+    // ===== v.167: 前乗りラベル（開始日の前日＝帯が無い日）。段の後ろに置くので帯の位置には影響しない =====
+    if(cell.ds && !onlyMulti){
+      _preCasesForCell(cell.ds).forEach(c=>{
+        const pc=document.createElement('div');
+        pc.className='cal-kyo cal-stay pre';
+        pc.dataset.caseid=c.id;
+        pc.title='前乗り：'+(c.name||'');
+        pc.innerHTML=`<span class="kyo-tag">🚗</span><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${IS_MOBILE()?'前乗':('前乗り（'+escHtml(c.name||'')+'）')}</span>`;
+        pc.onclick=e=>{e.stopPropagation(); openCaseFromBar(c.id, cell.ds, e);};
+        cell.el.appendChild(pc);
+      });
+    }
     // ===== メモ帯（案件の下に並べる。案件に紐づかない自由メモ） =====
     _cellMemos.forEach(m=>{
       const col = m.color || '#6B7280';
@@ -7538,6 +7678,13 @@ function showViewFields(c){
     if(c.nightShift){ if(_nr) _nr.style.display=''; setView('view-night','🌙 夜勤（翌朝まで）'); }
     else { if(_nr) _nr.style.display='none'; }
   }
+  // v.167: 宿泊・前乗り（閲覧はサマリーに出すので本体行は値だけ入れて隠す）
+  {
+    const _se=document.getElementById('ap-stay-edit'); if(_se) _se.style.display='none';
+    const _sr=document.getElementById('ap-stay-row');
+    const txt=_pfStayText(c);
+    if(txt){ if(_sr) _sr.style.display=''; setView('view-stay', txt); } else { if(_sr) _sr.style.display='none'; }
+  }
   setView('view-assignee', (()=>{
     const ids=getAssignees(c);
     const vendorIds=new Set(MEMBERS.filter(m=>m.role==='vendor').map(m=>String(m.id||'')));
@@ -7608,10 +7755,26 @@ function showViewFields(c){
 
 // v.165: パネルのモードを #add-panel のクラスで持つ（CSSで閲覧／入力の見た目を切り替える）。
 //   サマリーカードは閲覧のみ。入力モードに入ったら隠す。
+// v.166 ③: 写真・資料・コメントの折りたたみ。空なら閉じて「なし」、あれば開く（案件を開くたびに初期化）
+function pfToggleFold(id){ const el=document.getElementById(id); if(el) el.classList.toggle('collapsed'); }
+function _pfFoldSet(id, count){
+  const el=document.getElementById(id); if(!el) return;
+  el.dataset.empty = count>0 ? '0' : '1';
+  el.classList.toggle('collapsed', !(count>0));
+}
+// v.166 ④: 新規追加の「詳細を入力」
+function pfToggleNewMore(){
+  const p=document.getElementById('add-panel'); if(!p) return;
+  const open=p.classList.toggle('pf-more-open');
+  const b=document.getElementById('pf-new-more');
+  if(b) b.innerHTML = open ? '▾ 詳細を閉じる' : '▸ 詳細を入力 <span class="pf-new-more-sub">顧客・連絡先・住所・見積・メモ など</span>';
+}
 function _pfSetMode(mode){
   const p=document.getElementById('add-panel'); if(!p) return;
   p.classList.remove('pf-mode-new','pf-mode-view','pf-mode-edit');
   p.classList.add('pf-mode-'+mode);
+  // v.166 ④: 新規に入るたびに「詳細」は畳む
+  if(mode==='new'){ p.classList.remove('pf-more-open'); const b=document.getElementById('pf-new-more'); if(b) b.innerHTML='▸ 詳細を入力 <span class="pf-new-more-sub">顧客・連絡先・住所・見積・メモ など</span>'; }
   const sm=document.getElementById('pf-summary');
   if(sm && mode!=='view'){ sm.style.display='none'; sm.innerHTML=''; }
 }
@@ -7645,9 +7808,67 @@ function _pfBuildSummary(c){
     row('📍','住所',(a&&a!=='未設定')?`<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a)}" target="_blank" rel="noopener">${escHtml(a)}</a>`:'');
   }
   if(isAdminView() && (parseInt(c.est)||0)>0) row('💴','見積',`¥${(parseInt(c.est)||0).toLocaleString()}`);
+  // v.167: 宿泊・前乗り
+  { const sn=caseStayNights(c), pn=casePreNights(c);
+    if(sn||pn){
+      let v='';
+      if(sn) v+=`<span class="pfs-pill" style="background:#F3E8FF;color:#6B21A8">宿泊 ${sn}泊${(c.stayNights!==null&&c.stayNights!==undefined&&c.stayNights!=='')?'<span style="font-weight:400">（手入力）</span>':''}</span>`;
+      if(pn) v+=`<span class="pfs-pill" style="background:#FFEDD5;color:#9A3412">前乗り ${pn}泊</span>`;
+      v+=`<span class="pfs-sub">計 ${sn+pn}泊</span>`;
+      row('🏨','宿泊',v);
+    } }
   const client=(c.client&&c.client!=='未設定')?escHtml(c.client):'';
   sm.innerHTML = (client?`<div class="pfs-client">${client}${c.clientAbbr?`<span class="pfs-sub">（${escHtml(c.clientAbbr)}）</span>`:''}</div>`:'') + rows.join('');
   sm.style.display = (client||rows.length) ? 'block' : 'none';
+}
+// v.167: 宿泊フォームの読み書き
+function _pfFormCaseForStay(){
+  return { start:document.getElementById('ap-start')?.value||'', end:document.getElementById('ap-end')?.value||'',
+           stay:!!document.getElementById('ap-stay')?.checked, stayNights:_pfStayNightsValue(), preNight:!!document.getElementById('ap-pre')?.checked };
+}
+// 宿泊数の入力値。空＝自動（null）。手入力は 0 以上の整数
+function _pfStayNightsValue(){
+  const el=document.getElementById('ap-stay-nights'); if(!el) return null;
+  if(el.dataset.manual!=='1') return null;
+  const v=el.value.trim(); if(v==='') return null;
+  const n=parseInt(v,10); return (isNaN(n)||n<0)?null:n;
+}
+function _pfStayFill(c){
+  const st=document.getElementById('ap-stay'), pr=document.getElementById('ap-pre'), ni=document.getElementById('ap-stay-nights');
+  if(st) st.checked=!!(c&&c.stay);
+  if(pr) pr.checked=!!(c&&c.preNight);
+  if(ni){ const manual=!!(c&&c.stayNights!==null&&c.stayNights!==undefined&&c.stayNights!==''); ni.dataset.manual=manual?'1':'0'; ni.value=manual?String(c.stayNights):''; }
+  _pfStayChanged();
+}
+// チェック・日付・泊数が変わったときの表示更新（manual=true は泊数欄を手で触ったとき）
+function _pfStayChanged(manual){
+  const st=document.getElementById('ap-stay'), ni=document.getElementById('ap-stay-nights'), nr=document.getElementById('ap-stay-nights-row'), hint=document.getElementById('ap-stay-hint'), ab=document.getElementById('ap-stay-auto');
+  if(!st||!ni||!nr||!hint) return;
+  if(manual) ni.dataset.manual='1';
+  const f=_pfFormCaseForStay();
+  const days=caseDays(f), auto=caseStayAutoNights(f);
+  nr.style.display=st.checked?'flex':'none';
+  if(st.checked && ni.dataset.manual!=='1') ni.value=String(auto);
+  if(ab) ab.style.display=(st.checked && ni.dataset.manual==='1')?'':'none';
+  const sn=caseStayNights(f), pn=casePreNights(f);
+  const _md=ds=>{ if(!ds) return ''; const p=ds.split('-'); return parseInt(p[1],10)+'/'+parseInt(p[2],10); };
+  const parts=[];
+  if(f.stay){
+    if(!f.start) parts.push('宿泊: 日付を入れると自動計算します');
+    else if(sn===0) parts.push(days<=1?'単日のため宿泊 0泊（泊まる場合は宿泊数を手入力）':'宿泊 0泊');
+    else parts.push(`宿泊 <b>${sn}泊</b>（${_md(f.start)}〜${_md(addDaysStr(f.start,sn-1))}の夜${ni.dataset.manual==='1'?'・手入力':''}）`);
+  }
+  if(f.preNight && f.start) parts.push(`前乗り <b>1泊</b>（${_md(addDaysStr(f.start,-1))}の夜）`);
+  if(f.stay && f.preNight && f.start) parts.push(`＝ 計 <b>${sn+pn}泊</b>`);
+  hint.innerHTML=parts.join('　／　');
+}
+function _pfStayAuto(){ const ni=document.getElementById('ap-stay-nights'); if(ni){ ni.dataset.manual='0'; ni.value=''; } _pfStayChanged(); }
+// 閲覧用の1行
+function _pfStayText(c){
+  const sn=caseStayNights(c), pn=casePreNights(c);
+  if(!sn&&!pn) return '';
+  const a=[]; if(sn) a.push(`🏨 宿泊 ${sn}泊`); if(pn) a.push('🚗 前乗り 1泊');
+  return a.join('　') + `<span style="color:var(--text-muted);font-weight:400;font-size:11px;margin-left:6px">計 ${sn+pn}泊</span>`;
 }
 function showInputFields(){
   { const _ms=document.getElementById('pf-sec-memo'); if(_ms) _ms.style.display=''; }   // v.165
@@ -7663,6 +7884,13 @@ function showInputFields(){
   ['ap-name','ap-client','ap-client-abbr','ap-contact','ap-address','ap-start','ap-end','ap-status'].forEach(id=>{
     const el=document.getElementById(id); if(el) el.style.display='';
   });
+  // v.167: 宿泊。編集/新規では入力を出し、view側は隠す
+  {
+    const _sr=document.getElementById('ap-stay-row'); if(_sr) _sr.style.display='';
+    const _se=document.getElementById('ap-stay-edit'); if(_se) _se.style.display='';
+    const _sv=document.getElementById('view-stay'); if(_sv) _sv.style.display='none';
+    _pfStayChanged();
+  }
   // v.158: 夜勤。編集/新規では行とチェックボックスを必ず出し、view側は隠す
   {
     const _nr=document.getElementById('ap-night-row');   if(_nr) _nr.style.display='';
@@ -7686,7 +7914,7 @@ function showInputFields(){
   document.getElementById('ap-date-hint').style.display='block';
   // 権限なし → フィールドを読み取り専用に
   const noEdit = !canAdd();
-  ['ap-name','ap-client','ap-contact','ap-address','ap-start','ap-end','ap-night',
+  ['ap-name','ap-client','ap-contact','ap-address','ap-start','ap-end','ap-night','ap-stay','ap-pre','ap-stay-nights',
    'ap-status','ap-est','ap-memo'].forEach(id=>{
     const el=document.getElementById(id); if(el) el.disabled=noEdit;
   });
@@ -7698,7 +7926,7 @@ function showInputFields(){
   // バーカラーピッカー（複数担当者のとき表示）
   updateBarColorPicker();
   // 開始/終了日を変えたら日別作業員の行を更新
-  ['ap-start','ap-end'].forEach(id=>{ const el=document.getElementById(id); if(el) el.onchange=()=>{ if(panelMode==='edit'||panelMode==='new') renderVendors(true); }; });
+  ['ap-start','ap-end'].forEach(id=>{ const el=document.getElementById(id); if(el) el.onchange=()=>{ if(panelMode==='edit'||panelMode==='new') renderVendors(true); _pfStayChanged(); }; });   // v.167: 宿泊の自動計算も更新
 }
 
 
@@ -7749,6 +7977,7 @@ function showNewMode(showPanel=false){
     const el=document.getElementById(id); if(el){ el.value=''; if(el.tagName==='TEXTAREA') autoResize(el); }
   });
   { const _nt=document.getElementById('ap-night'); if(_nt) _nt.checked=false; }   // v.158
+  _pfStayFill(null);   // v.167
   const apStatus=document.getElementById('ap-status'); if(apStatus) apStatus.value='未対応';
 
   highlightRange('','');
@@ -7848,6 +8077,7 @@ function openDetail(id, date){
   document.getElementById('ap-start').value   =c.start;
   document.getElementById('ap-end').value     =c.end;
   { const _nt=document.getElementById('ap-night'); if(_nt) _nt.checked=!!c.nightShift; }   // v.158
+  _pfStayFill(c);   // v.167
   renderAssigneeChecks(getAssignees(c).map(String));
   pfBarColor=c.barColor||'';
   const _bcRow=document.getElementById('ap-barcolor-row'); if(_bcRow) _bcRow.style.display='none';
@@ -7899,6 +8129,7 @@ function openDetail(id, date){
   const extra=document.getElementById('pf-view-extra'); extra.style.display='block';
   // コメント
   const cmtList=document.getElementById('pf-comments'); if(!cmtList) return; cmtList.innerHTML='';
+  { const n=(c.comments||[]).length; const cc=document.getElementById('pf-comment-count'); if(cc) cc.textContent=n?n+'件':''; _pfFoldSet('pf-view-extra', n); }   // v.166
   c.comments.forEach(cm=>{
     const cm_m=getMember(cm.user);
     const div=document.createElement('div'); div.className='comment-item';
@@ -7979,6 +8210,7 @@ function pfSaveCase(){
   c.start    =document.getElementById('ap-start').value;
   c.end      =document.getElementById('ap-end').value;
   c.nightShift=!!document.getElementById('ap-night')?.checked;   // v.158
+  c.stay=!!document.getElementById('ap-stay')?.checked; c.stayNights=_pfStayNightsValue(); c.preNight=!!document.getElementById('ap-pre')?.checked;   // v.167
   // assigneesが空の場合は既存を維持（renderCalフィルタで消える防止）
   const newAssignees=collectAssignees();
   c.assignee =newAssignees[0]||c.assignee||'';
@@ -8037,6 +8269,7 @@ function pfSendComment(cid){
   div.innerHTML=`<div style="width:26px;height:26px;border-radius:50%;background:${m?m.color:'#888'};display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff;flex-shrink:0">${m?m.name[0]:'?'}</div>
     <div class="comment-body"><div class="comment-author" style="color:${m?m.color:'#888'}">${m?m.name:currentUser} <span class="comment-time">${time}</span></div><div class="comment-text">${text}</div></div>`;
   list.appendChild(div); list.scrollTop=9999;
+  { const cc=document.getElementById('pf-comment-count'); if(cc) cc.textContent=c.comments.length+'件'; const f=document.getElementById('pf-view-extra'); if(f) f.dataset.empty='0'; }   // v.166
 }
 
 function closeDetail(){ showNewMode(); if(typeof renderCal==='function') renderCal(); }
