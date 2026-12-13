@@ -764,17 +764,24 @@
   .pf-new-more-sub{display:block;font-size:11px;color:var(--text-muted);font-weight:400;margin-top:2px}
   #add-panel.pf-mode-new #pf-fields{display:flex;flex-direction:column}
   #add-panel.pf-mode-new #pf-fields>*{order:10}
+  /* v.170: 基本情報（顧客名・略称・連絡先・住所）は畳まない。並びは編集と同じ「案件名→基本情報→日程・担当」。
+     畳むのは 状況・金額 と メモ だけ */
+  #add-panel.pf-mode-new #pf-sec-basic{order:0}
   #add-panel.pf-mode-new #pf-name-row{order:1}
-  #add-panel.pf-mode-new #pf-sec-dates{order:2;margin-top:4px;padding-top:0;border-top:none}
-  #add-panel.pf-mode-new #ap-date-hint{order:3}
-  #add-panel.pf-mode-new #pf-dates-row{order:4}
-  #add-panel.pf-mode-new #ap-night-row{order:5}
-  #add-panel.pf-mode-new #ap-stay-row{order:5}
-  #add-panel.pf-mode-new #pf-assignee-row{order:6}
-  #add-panel.pf-mode-new #pf-new-more{order:7;display:block}
-  #add-panel.pf-mode-new #pf-sec-basic{margin-top:12px;padding-top:12px;border-top:1px solid var(--border)}
+  #add-panel.pf-mode-new #pf-client-row{order:2}
+  #add-panel.pf-mode-new #ap-client-abbr-row{order:2}
+  #add-panel.pf-mode-new #pf-contact-row{order:2}
+  #add-panel.pf-mode-new #pf-address-row{order:2}
+  #add-panel.pf-mode-new #pf-sec-dates{order:3}
+  #add-panel.pf-mode-new #ap-date-hint{order:4}
+  #add-panel.pf-mode-new #pf-dates-row{order:5}
+  #add-panel.pf-mode-new #ap-night-row{order:6}
+  #add-panel.pf-mode-new #ap-stay-row{order:6}
+  #add-panel.pf-mode-new #pf-assignee-row{order:7}
+  #add-panel.pf-mode-new #pf-new-more{order:8;display:block}
+  #add-panel.pf-mode-new #pf-sec-money{margin-top:12px;padding-top:12px;border-top:1px solid var(--border)}
   /* 必須の行は id で指定（既存テストが HTML の文字列を固定しているため、行に class を足さない） */
-  #add-panel.pf-mode-new:not(.pf-more-open) #pf-fields>*:not(#pf-name-row):not(#pf-sec-dates):not(#ap-date-hint):not(#pf-dates-row):not(#ap-night-row):not(#ap-stay-row):not(#pf-assignee-row):not(#pf-new-more){display:none!important}
+  #add-panel.pf-mode-new:not(.pf-more-open) #pf-fields>*:not(#pf-sec-basic):not(#pf-name-row):not(#pf-client-row):not(#ap-client-abbr-row):not(#pf-contact-row):not(#pf-address-row):not(#pf-sec-dates):not(#ap-date-hint):not(#pf-dates-row):not(#ap-night-row):not(#ap-stay-row):not(#pf-assignee-row):not(#pf-new-more){display:none!important}
   #add-panel.pf-mode-new:not(.pf-more-open) #pf-new-more{display:block!important}
   #add-panel.pf-mode-view .pf-label{letter-spacing:0.04em}
   /* v.164: 案件パネルの文字サイズをカレンダー（日付12px・帯10px）に合わせて一段上げる。
@@ -1471,7 +1478,7 @@
               <div id="ap-assignee" style="border:1px solid var(--border);border-radius:var(--radius);padding:5px 8px;background:var(--bg);max-height:190px;overflow-y:auto;display:flex;flex-direction:column;gap:2px"></div>
             </div>
             <!-- v.166: 新規追加では必須（案件名・日付・夜勤・担当者）だけ上に出し、残りはこのボタンで開く（CSSの order で並べ替え） -->
-            <button type="button" id="pf-new-more" class="pf-new-more" onclick="pfToggleNewMore()">▸ 詳細を入力 <span class="pf-new-more-sub">顧客・連絡先・住所・見積・メモ など</span></button>
+            <button type="button" id="pf-new-more" class="pf-new-more" onclick="pfToggleNewMore()">▸ 詳細を入力 <span class="pf-new-more-sub">ステータス・見積・諸経費・協力業者・メモ</span></button>
             <div id="ap-barcolor-row" class="pf-row" style="display:none;margin-top:2px">
               <div id="ap-barcolor-picks"></div>
             </div>
@@ -1997,7 +2004,7 @@ const DEMO_CASES = []
 
 
 const _today=new Date(); let currentUser=null, currentYear=_today.getFullYear(), currentMonth=_today.getMonth();
-const APP_VERSION = 'β v.168';   // ★変更するたびにこの数字を上げる（両画面に自動反映）
+const APP_VERSION = 'β v.170';   // ★変更するたびにこの数字を上げる（両画面に自動反映）
 function _applyVersion(){ document.querySelectorAll('.app-version').forEach(el=>el.textContent=APP_VERSION); }
 if(document.readyState!=='loading') _applyVersion(); else document.addEventListener('DOMContentLoaded', _applyVersion);
 let cases=[...DEMO_CASES], visibleMembers=new Set();
@@ -2304,6 +2311,9 @@ function apAddCase(){
   const _apStart=document.getElementById('ap-start').value;
   if(!_apStart){ alert('日付（開始日）を選択してください'); document.getElementById('ap-start').focus(); return; }
   if(!document.getElementById('ap-end').value) document.getElementById('ap-end').value=_apStart;
+  // v.169: 担当者必須。v.115 のコメントは「新規・編集とも」だったが、実際には編集（pfSaveCase）にしか入っていなかった。
+  //   担当者ゼロの案件はどのフィルターにも掛からずカレンダーに出ない（幽霊案件）ので、入口で止める。
+  if(collectAssignees().length===0){ alert('⚠️ 担当者を選択してください'); return; }
   CASE_FORM_DIRTY = false;   // 保存するので未保存状態を解除（この後のopenDetailで警告しない）
 
   const nc={
@@ -7800,14 +7810,14 @@ function pfToggleNewMore(){
   const p=document.getElementById('add-panel'); if(!p) return;
   const open=p.classList.toggle('pf-more-open');
   const b=document.getElementById('pf-new-more');
-  if(b) b.innerHTML = open ? '▾ 詳細を閉じる' : '▸ 詳細を入力 <span class="pf-new-more-sub">顧客・連絡先・住所・見積・メモ など</span>';
+  if(b) b.innerHTML = open ? '▾ 詳細を閉じる' : '▸ 詳細を入力 <span class="pf-new-more-sub">ステータス・見積・諸経費・協力業者・メモ</span>';
 }
 function _pfSetMode(mode){
   const p=document.getElementById('add-panel'); if(!p) return;
   p.classList.remove('pf-mode-new','pf-mode-view','pf-mode-edit');
   p.classList.add('pf-mode-'+mode);
   // v.166 ④: 新規に入るたびに「詳細」は畳む
-  if(mode==='new'){ p.classList.remove('pf-more-open'); const b=document.getElementById('pf-new-more'); if(b) b.innerHTML='▸ 詳細を入力 <span class="pf-new-more-sub">顧客・連絡先・住所・見積・メモ など</span>'; }
+  if(mode==='new'){ p.classList.remove('pf-more-open'); const b=document.getElementById('pf-new-more'); if(b) b.innerHTML='▸ 詳細を入力 <span class="pf-new-more-sub">ステータス・見積・諸経費・協力業者・メモ</span>'; }
   const sm=document.getElementById('pf-summary');
   if(sm && mode!=='view'){ sm.style.display='none'; sm.innerHTML=''; }
 }
