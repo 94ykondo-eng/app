@@ -1640,7 +1640,7 @@
       <div id="billing-list"></div>
       <div id="billing-summary" style="background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;margin:14px 0;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px"></div>
       <button class="add-member-btn" onclick="billingExportCSV()">⬇ CSVを出力</button>
-      <div style="font-size:11px;color:var(--text-muted);margin-top:10px;line-height:1.6">出力列：顧客名・日付・案件名・担当者・見積金額(税抜)・諸経費・諸経費内訳・税抜小計・消費税(10%)・税込金額・備考 ／ 文字コード：UTF-8(BOM付・Excel対応)</div>
+      <div style="font-size:11px;color:var(--text-muted);margin-top:10px;line-height:1.6">出力列：顧客名・日付・案件名・担当者・人数・見積金額(税抜)・諸経費・諸経費内訳・税抜小計・消費税(10%)・税込金額・備考 ／ 文字コード：UTF-8(BOM付・Excel対応)</div>
     </div>
     <div class="members-panel" id="order-view">
       <div class="members-header">
@@ -2004,7 +2004,7 @@ const DEMO_CASES = []
 
 
 const _today=new Date(); let currentUser=null, currentYear=_today.getFullYear(), currentMonth=_today.getMonth();
-const APP_VERSION = 'β v.173';   // ★変更するたびにこの数字を上げる（両画面に自動反映）
+const APP_VERSION = 'β v.174';   // ★変更するたびにこの数字を上げる（両画面に自動反映）
 function _applyVersion(){ document.querySelectorAll('.app-version').forEach(el=>el.textContent=APP_VERSION); }
 if(document.readyState!=='loading') _applyVersion(); else document.addEventListener('DOMContentLoaded', _applyVersion);
 let cases=[...DEMO_CASES], visibleMembers=new Set();
@@ -9239,6 +9239,20 @@ function _bizAssigneeHtml(c){
 function _bizAssigneeText(c){
   return getAssignees(c).map(id=>{ const m=getMember(id); return m?m.name:''; }).filter(Boolean).join('・');
 }
+// v.174: 請求書の人数 = 自社の担当者数（協力業者以外の担当者チェック）＋ その日の協力業者の作業員数（氏名あり）
+function _bizHeads(c, ds){
+  const vendorIds=new Set(MEMBERS.filter(m=>m.role==='vendor').map(m=>String(m.id||'')));
+  const own=getAssignees(c).filter(id=>!vendorIds.has(String(id))).length;
+  let vend=0;
+  (c.vendors||[]).forEach(v=>{
+    if(!v.id) return;
+    let arr=(v.days&&v.days[ds])||[];
+    if(typeof arr==='string') arr=arr.trim()?[{n:arr.trim()}]:[];
+    if(!Array.isArray(arr)) arr=[];
+    vend+=arr.filter(w=>String(w.n||'').trim()).length;
+  });
+  return {own, vend, total:own+vend};
+}
 function billingRows(){
   const range=getPeriodRange(billingPeriod.mode==='custom'?{mode:'custom',start:document.getElementById('bf-start')?.value||'',end:document.getElementById('bf-end')?.value||''}:billingPeriod);
   const rows=[];
@@ -9269,7 +9283,7 @@ function billingRows(){
         const sub=est+exp;
         const tax=Math.floor(sub*0.1);
         const vd=_vendorInfoForDates(c,[d]);
-        rows.push({id:String(c.id)+'@'+d, cid:c.id, client, date:d, name:c.name||'', who:_bizAssigneeText(c), est, exp, sub, tax, total:sub+tax, expenses:rowExpList, note:String(c.notes||''), vend:(first?vd.concat(vendNoData):vd)});
+        rows.push({id:String(c.id)+'@'+d, cid:c.id, client, date:d, name:c.name||'', who:_bizAssigneeText(c), heads:_bizHeads(c,d), est, exp, sub, tax, total:sub+tax, expenses:rowExpList, note:String(c.notes||''), vend:(first?vd.concat(vendNoData):vd)});
         first=false;
       });
     } else if(inPeriod(c.start||'',range)){
@@ -9277,7 +9291,7 @@ function billingRows(){
       const exp=expTotal;
       const sub=est+exp;
       const tax=Math.floor(sub*0.1);
-      rows.push({id:c.id, cid:c.id, client, date:c.start||'', name:c.name||'', who:_bizAssigneeText(c), est, exp, sub, tax, total:sub+tax, expenses, note:String(c.notes||''), vend:_vendorInfoForDates(c,caseDayList(c.start,c.end)).concat(_vendorsWithoutDayData(c))});
+      rows.push({id:c.id, cid:c.id, client, date:c.start||'', name:c.name||'', who:_bizAssigneeText(c), heads:_bizHeads(c,c.start||''), est, exp, sub, tax, total:sub+tax, expenses, note:String(c.notes||''), vend:_vendorInfoForDates(c,caseDayList(c.start,c.end)).concat(_vendorsWithoutDayData(c))});
     }
   });
   return rows;
@@ -9308,6 +9322,7 @@ function renderBilling(){
     +'<th style="width:88px;padding:7px 6px;text-align:left;border-bottom:1px solid var(--border)">日付</th>'
     +'<th style="padding:7px 6px;text-align:left;border-bottom:1px solid var(--border)">案件名</th>'
     +'<th style="width:150px;padding:7px 6px;text-align:left;border-bottom:1px solid var(--border)">担当者</th>'   // v.171
+    +'<th style="width:56px;padding:7px 6px;text-align:right;border-bottom:1px solid var(--border)" title="自社の担当者＋その日の協力業者の作業員">人数</th>'   // v.174
     +'<th style="width:84px;padding:7px 6px;text-align:right;border-bottom:1px solid var(--border)">見積(税抜)</th>'
     +'<th style="width:72px;padding:7px 6px;text-align:right;border-bottom:1px solid var(--border)">諸経費</th>'
     +'<th style="width:74px;padding:7px 6px;text-align:right;border-bottom:1px solid var(--border)">消費税</th>'
@@ -9323,6 +9338,7 @@ function renderBilling(){
     html+=`<tr style="background:#EEF3FD">
       <td style="padding:7px 6px;text-align:center;border-bottom:1px solid var(--border)"><input type="checkbox" ${groupChecked?'checked':''} onchange="billingToggleGroup(${gi},this.checked)"></td>
       <td colspan="3" onclick="billingToggleCollapse(${gi})" style="padding:7px 6px;border-bottom:1px solid var(--border);font-size:13px;font-weight:700;color:#1D4ED8;cursor:pointer;user-select:none"><span style="display:inline-block;width:14px;font-size:10px;color:var(--text-muted)">${collapsed?'▶':'▼'}</span><span onclick="event.stopPropagation();billingToggleClientFilter(${gi})" title="この顧客だけ表示" style="cursor:pointer;text-decoration:underline;text-underline-offset:3px">${escHtml(g.client)}</span> <span style="font-size:10px;font-weight:400;color:var(--text-muted)">${sel.length}件</span></td>
+      <td style="padding:7px 6px;text-align:right;border-bottom:1px solid var(--border);font-weight:700;color:#1D4ED8" title="延べ人数（選択中の行のみ）">${(()=>{ const h=sel.reduce((n,r)=>n+((r.heads&&r.heads.total)||0),0); return h?h+'人':''; })()}</td>
       <td style="padding:7px 6px;text-align:right;border-bottom:1px solid var(--border);font-weight:700">${yen(sub.est)}</td>
       <td style="padding:7px 6px;text-align:right;border-bottom:1px solid var(--border);font-weight:700">${yen(sub.exp)}</td>
       <td style="padding:7px 6px;text-align:right;border-bottom:1px solid var(--border);font-weight:700">${yen(sub.tax)}</td>
@@ -9336,6 +9352,7 @@ function renderBilling(){
         <td style="padding:7px 6px;border-bottom:1px solid #F0EEE8;color:var(--text-muted)">${escHtml(r.date)}</td>
         <td style="padding:7px 6px;border-bottom:1px solid #F0EEE8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escHtml(r.name)}</td>
         <td style="padding:7px 6px;border-bottom:1px solid #F0EEE8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${escHtml(r.who||'')}">${(()=>{ const _c=cases.find(x=>String(x.id)===String(r.cid)); return _c?_bizAssigneeHtml(_c):''; })()}</td>
+        <td style="padding:7px 6px;text-align:right;border-bottom:1px solid #F0EEE8;font-weight:700;color:${(r.heads&&r.heads.total)?'#1D4ED8':'var(--text-muted)'}" title="${r.heads?('自社'+r.heads.own+'＋協力'+r.heads.vend):''}">${(r.heads&&r.heads.total)?r.heads.total+'人':'—'}</td>
         <td style="padding:7px 6px;text-align:right;border-bottom:1px solid #F0EEE8">${_bizNumInput(r.est,`billingEditEst('${r.id}',this.value)`,74)}</td>
         <td style="padding:7px 6px;text-align:right;border-bottom:1px solid #F0EEE8;color:var(--text-muted)">${yen(r.exp)}</td>
         <td style="padding:7px 6px;text-align:right;border-bottom:1px solid #F0EEE8;color:var(--text-muted)">${yen(r.tax)}</td>
@@ -9347,7 +9364,7 @@ function renderBilling(){
       if(r.expenses&&r.expenses.length){
         html+=`<tr>
           <td></td>
-          <td colspan="8" style="padding:2px 6px 7px 16px;border-bottom:1px solid #F0EEE8;font-size:10px;color:var(--text-muted)">
+          <td colspan="9" style="padding:2px 6px 7px 16px;border-bottom:1px solid #F0EEE8;font-size:10px;color:var(--text-muted)">
             諸経費内訳：${r.expenses.map(e=>`${escHtml(e.n||'')} ¥${_bizNumInput(e.a,`billingEditExpense('${r.cid}',${e._ei},this.value)`,64)}`).join('　／　')}
           </td>
         </tr>`;
@@ -9356,7 +9373,7 @@ function renderBilling(){
       if(r.vend&&r.vend.length){
         html+=`<tr>
           <td></td>
-          <td colspan="8" style="padding:2px 6px 7px 16px;border-bottom:1px solid #F0EEE8;font-size:10px;color:#B45309">
+          <td colspan="9" style="padding:2px 6px 7px 16px;border-bottom:1px solid #F0EEE8;font-size:10px;color:#B45309">
             協力会社：${r.vend.map(v=>`${escHtml(v.name)}${v.workers.length?`（${v.workers.map(w=>escHtml(w)).join('・')}）`:''}${v.wTotal?` ¥${v.wTotal.toLocaleString()}`:''}${v.expItems&&v.expItems.length?`＋経費 ${v.expItems.map(e=>`${escHtml(e.n)} ¥${e.a.toLocaleString()}`).join('・')}`:''}`).join('　／　')}
           </td>
         </tr>`;
@@ -9377,7 +9394,7 @@ function renderBilling(){
   const tot=all.reduce((a,r)=>({est:a.est+r.est,exp:a.exp+r.exp,tax:a.tax+r.tax,total:a.total+r.total}),{est:0,exp:0,tax:0,total:0});
   const clientsCount=new Set(all.map(r=>r.client)).size;
   if(sumEl) sumEl.innerHTML=
-     `<span style="font-size:12px;color:var(--text-muted)">${periodLabel(billingPeriod)}｜選択 ${all.length}件 ／ ${clientsCount}社</span>`
+     `<span style="font-size:12px;color:var(--text-muted)">${periodLabel(billingPeriod)}｜選択 ${all.length}件 ／ ${clientsCount}社 ／ 延べ <b style="color:#1D4ED8">${all.reduce((n,r)=>n+((r.heads&&r.heads.total)||0),0)}人</b></span>`
     +`<span style="font-size:12px;color:var(--text)">見積 ${yen(tot.est)}＋諸経費 ${yen(tot.exp)}＋消費税 ${yen(tot.tax)} ＝ <span style="font-size:14px;font-weight:700">税込 ${yen(tot.total)}</span></span>`;
   const allChk=document.getElementById('billing-all');
   if(allChk) allChk.checked=billingRowsFiltered().every(r=>!billingExcluded.has(r.id));
@@ -9395,7 +9412,7 @@ function billingToggleAll(checked){
 }
 function billingExportCSV(){
   const csvCell=v=>{ const s=String(v==null?'':v); return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s; };
-  const lines=[['顧客名','日付','案件名','担当者','見積金額(税抜)','諸経費','諸経費内訳','税抜小計','消費税(10%)','税込金額','備考'].map(csvCell).join(',')];   // v.171: 担当者列
+  const lines=[['顧客名','日付','案件名','担当者','人数','見積金額(税抜)','諸経費','諸経費内訳','税抜小計','消費税(10%)','税込金額','備考'].map(csvCell).join(',')];   // v.171: 担当者列 / v.174: 人数列
   let count=0;
   billingGroups().forEach(g=>{
     g.items.forEach(r=>{
@@ -9403,7 +9420,7 @@ function billingExportCSV(){
       const expDetail=(r.expenses&&r.expenses.length)
         ? r.expenses.map(e=>`${e.n||''}¥${(parseInt(e.a)||0).toLocaleString()}`).join(' / ')
         : '';
-      lines.push([g.client, r.date, r.name, r.who||'', r.est, r.exp, expDetail, r.sub, r.tax, r.total, r.note||''].map(csvCell).join(','));
+      lines.push([g.client, r.date, r.name, r.who||'', (r.heads&&r.heads.total)||0, r.est, r.exp, expDetail, r.sub, r.tax, r.total, r.note||''].map(csvCell).join(','));
       count++;
     });
   });
