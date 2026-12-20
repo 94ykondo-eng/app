@@ -1640,7 +1640,7 @@
       <div id="billing-list"></div>
       <div id="billing-summary" style="background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;margin:14px 0;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px"></div>
       <button class="add-member-btn" onclick="billingExportCSV()">⬇ CSVを出力</button>
-      <div style="font-size:11px;color:var(--text-muted);margin-top:10px;line-height:1.6">出力列：顧客名・日付・案件名・見積金額(税抜)・消費税(10%)・税込金額 ／ 文字コード：UTF-8(BOM付・Excel対応)</div>
+      <div style="font-size:11px;color:var(--text-muted);margin-top:10px;line-height:1.6">出力列：顧客名・日付・案件名・担当者・見積金額(税抜)・諸経費・諸経費内訳・税抜小計・消費税(10%)・税込金額・備考 ／ 文字コード：UTF-8(BOM付・Excel対応)</div>
     </div>
     <div class="members-panel" id="order-view">
       <div class="members-header">
@@ -1662,7 +1662,7 @@
       <div id="order-list"></div>
       <div id="order-summary" style="background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;margin:14px 0;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px"></div>
       <button class="add-member-btn" onclick="orderExportCSV()">⬇ CSVを出力</button>
-      <div style="font-size:11px;color:var(--text-muted);margin-top:10px;line-height:1.6">出力列：協力業者名・日付・案件名・支払金額(税抜)・消費税(10%)・税込金額 ／ 協力業者ごと・日付昇順 ／ UTF-8(BOM付)</div>
+      <div style="font-size:11px;color:var(--text-muted);margin-top:10px;line-height:1.6">出力列：協力業者名・日付・案件名・作業員・人数・支払金額(税抜)・諸経費内訳・消費税(10%)・税込金額・備考 ／ 協力業者ごと・日付昇順 ／ UTF-8(BOM付)</div>
     </div>
 
     <!-- ログ（監査ログ・管理者のみ） -->
@@ -2004,7 +2004,7 @@ const DEMO_CASES = []
 
 
 const _today=new Date(); let currentUser=null, currentYear=_today.getFullYear(), currentMonth=_today.getMonth();
-const APP_VERSION = 'β v.170';   // ★変更するたびにこの数字を上げる（両画面に自動反映）
+const APP_VERSION = 'β v.173';   // ★変更するたびにこの数字を上げる（両画面に自動反映）
 function _applyVersion(){ document.querySelectorAll('.app-version').forEach(el=>el.textContent=APP_VERSION); }
 if(document.readyState!=='loading') _applyVersion(); else document.addEventListener('DOMContentLoaded', _applyVersion);
 let cases=[...DEMO_CASES], visibleMembers=new Set();
@@ -8746,8 +8746,14 @@ function kintaiBuildRows(){
     const wi = date.getDay();
     const work = !kintaiIsHoliday(kintaiMember, ds); // 「休み」案件がある日＝休み、それ以外＝出勤
     const rp = kintaiReport(kintaiMember, ds);
+    // v.173: その日に担当している案件名（複数なら「・」区切り）。休み案件もそのまま出す（「盆休み」など）
+    const names = cases.filter(c=>{
+      const s=c.start, e=c.end||c.start; if(!s) return false;
+      if(ds<s || ds>e) return false;
+      return getAssignees(c).map(String).includes(String(kintaiMember));
+    }).sort((a,b)=>String(a.start).localeCompare(String(b.start))).map(c=>c.name||'').filter(Boolean);
     out.push({
-      d, ds, dow:dows[wi], wi, work,
+      d, ds, dow:dows[wi], wi, work, names,
       inT: rp ? normalizeTime(rp.startTime) : '',
       outT: rp ? normalizeTime(rp.endTime) : '',
       al: kintaiAllowance(kintaiMember, ds)
@@ -8769,6 +8775,8 @@ function renderKintai(){
   const rows = kintaiBuildRows();
   const muted = '<span style="color:var(--text-muted)">—</span>';
   const tdBase = 'padding:3px 8px;border-bottom:1px solid var(--border);font-size:13px';
+  // v.173: 件名列。スマホは列幅が無いので、日付行の下に1行で出す（列は作らない）
+  const _mob = IS_MOBILE();
   const body = rows.map(r=>{
     const wcol = r.wi===0?'var(--danger)':r.wi===6?'var(--accent)':'var(--text)';
     const pill = r.work
@@ -8777,23 +8785,28 @@ function renderKintai(){
     const alInput = isAdmin()
       ? `<input type="text" value="${_ktEsc(r.al)}" placeholder="記入" onchange="kintaiSetAllowance('${r.ds}',this.value)" style="width:100%;box-sizing:border-box;font-size:12px;padding:3px 8px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text)">`
       : (r.al ? `<span style="font-size:13px">${_ktEsc(r.al)}</span>` : muted);
+    const tdRow = (_mob&&r.names.length) ? tdBase.replace('border-bottom:1px solid var(--border)','border-bottom:none') : tdBase;
     return `<tr>
-      <td style="${tdBase}">${r.d}日</td>
-      <td style="${tdBase};text-align:center;color:${wcol}">${r.dow}</td>
-      <td style="padding:3px 8px;border-bottom:1px solid var(--border)">${pill}</td>
-      <td style="${tdBase}">${r.inT||muted}</td>
-      <td style="${tdBase}">${r.outT||muted}</td>
-      <td style="padding:2px 8px;border-bottom:1px solid var(--border)">${alInput}</td>
-    </tr>`;
+      <td style="${tdRow}">${r.d}日</td>
+      <td style="${tdRow};text-align:center;color:${wcol}">${r.dow}</td>
+      <td style="padding:3px 8px;border-bottom:${(_mob&&r.names.length)?'none':'1px solid var(--border)'}">${pill}</td>
+      ${_mob?'':`<td style="${tdBase};white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${_ktEsc(r.names.join('・'))}">${r.names.length?_ktEsc(r.names.join('・')):muted}</td>`}
+      <td style="${tdRow}">${r.inT||muted}</td>
+      <td style="${tdRow}">${r.outT||muted}</td>
+      <td style="padding:2px 8px;border-bottom:${(_mob&&r.names.length)?'none':'1px solid var(--border)'}">${alInput}</td>
+    </tr>${(_mob&&r.names.length)?`<tr><td colspan="6" style="padding:0 8px 5px 8px;border-bottom:1px solid var(--border);font-size:11px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${_ktEsc(r.names.join('・'))}</td></tr>`:''}`;
   }).join('');
   const th = 'text-align:left;font-size:12px;font-weight:600;color:var(--text-muted);padding:5px 8px;border-bottom:2px solid var(--border)';
   const html = `<div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden">
     <table style="width:100%;border-collapse:collapse;table-layout:fixed">
-    <colgroup><col style="width:58px"><col style="width:44px"><col style="width:78px"><col style="width:66px"><col style="width:66px"><col></colgroup>
+    ${_mob
+      ? '<colgroup><col style="width:58px"><col style="width:44px"><col style="width:78px"><col style="width:66px"><col style="width:66px"><col></colgroup>'
+      : '<colgroup><col style="width:58px"><col style="width:44px"><col style="width:78px"><col><col style="width:66px"><col style="width:66px"><col style="width:34%"></colgroup>'}
     <thead><tr>
       <th style="${th}">日付</th>
       <th style="${th};text-align:center">曜日</th>
       <th style="${th}">区分</th>
+      ${_mob?'':`<th style="${th}">件名</th>`}
       <th style="${th}">出勤</th>
       <th style="${th}">退勤</th>
       <th style="${th}">手当（自由記入）</th>
@@ -8847,8 +8860,8 @@ function kintaiExportCSV(){
   const rows=kintaiBuildRows();
   const lines=[];
   lines.push(['メンバー',mname,'年月',ym].map(csvCell).join(','));
-  lines.push(['日付','曜日','区分','出勤','退勤','手当'].map(csvCell).join(','));
-  rows.forEach(r=>{ lines.push([r.ds, r.dow, (r.work?'出勤':'休み'), r.inT, r.outT, r.al].map(csvCell).join(',')); });
+  lines.push(['日付','曜日','区分','件名','出勤','退勤','手当'].map(csvCell).join(','));   // v.173: 件名
+  rows.forEach(r=>{ lines.push([r.ds, r.dow, (r.work?'出勤':'休み'), (r.names||[]).join('・'), r.inT, r.outT, r.al].map(csvCell).join(',')); });
   const csv='\uFEFF'+lines.join('\r\n');
   const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
   const url=URL.createObjectURL(blob);
@@ -9213,6 +9226,19 @@ function _bizTextInput(value, onchange, w){
     style="width:${w||120}px;height:26px;font-size:11px;font-family:inherit;line-height:1.5;padding:3px 4px;border:1px solid var(--border);border-radius:4px;background:var(--surface);color:var(--text);resize:vertical;vertical-align:middle">\n${escHtml(v)}</textarea>`;
 }
 
+// v.171: 請求書の担当者表示。社員はアバター＋名前、協力業者は「協」＋業者名（名前で出す）。
+function _bizAssigneeHtml(c){
+  const ids=getAssignees(c);
+  const parts=ids.map(id=>{
+    const m=getMember(id); if(!m) return '';
+    const isV=m.role==='vendor';
+    return `<span style="display:inline-flex;align-items:center;gap:4px;margin-right:6px;white-space:nowrap"><span style="width:16px;height:16px;border-radius:50%;background:${isV?'#B45309':m.color};display:inline-flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:#fff;flex-shrink:0">${isV?'協':escHtml(m.name[0]||'')}</span><span>${escHtml(m.name)}</span></span>`;
+  }).filter(Boolean);
+  return parts.join('');
+}
+function _bizAssigneeText(c){
+  return getAssignees(c).map(id=>{ const m=getMember(id); return m?m.name:''; }).filter(Boolean).join('・');
+}
 function billingRows(){
   const range=getPeriodRange(billingPeriod.mode==='custom'?{mode:'custom',start:document.getElementById('bf-start')?.value||'',end:document.getElementById('bf-end')?.value||''}:billingPeriod);
   const rows=[];
@@ -9243,7 +9269,7 @@ function billingRows(){
         const sub=est+exp;
         const tax=Math.floor(sub*0.1);
         const vd=_vendorInfoForDates(c,[d]);
-        rows.push({id:String(c.id)+'@'+d, cid:c.id, client, date:d, name:c.name||'', est, exp, sub, tax, total:sub+tax, expenses:rowExpList, note:String(c.notes||''), vend:(first?vd.concat(vendNoData):vd)});
+        rows.push({id:String(c.id)+'@'+d, cid:c.id, client, date:d, name:c.name||'', who:_bizAssigneeText(c), est, exp, sub, tax, total:sub+tax, expenses:rowExpList, note:String(c.notes||''), vend:(first?vd.concat(vendNoData):vd)});
         first=false;
       });
     } else if(inPeriod(c.start||'',range)){
@@ -9251,7 +9277,7 @@ function billingRows(){
       const exp=expTotal;
       const sub=est+exp;
       const tax=Math.floor(sub*0.1);
-      rows.push({id:c.id, cid:c.id, client, date:c.start||'', name:c.name||'', est, exp, sub, tax, total:sub+tax, expenses, note:String(c.notes||''), vend:_vendorInfoForDates(c,caseDayList(c.start,c.end)).concat(_vendorsWithoutDayData(c))});
+      rows.push({id:c.id, cid:c.id, client, date:c.start||'', name:c.name||'', who:_bizAssigneeText(c), est, exp, sub, tax, total:sub+tax, expenses, note:String(c.notes||''), vend:_vendorInfoForDates(c,caseDayList(c.start,c.end)).concat(_vendorsWithoutDayData(c))});
     }
   });
   return rows;
@@ -9281,6 +9307,7 @@ function renderBilling(){
     +'<th style="width:30px;padding:7px 6px;border-bottom:1px solid var(--border)"></th>'
     +'<th style="width:88px;padding:7px 6px;text-align:left;border-bottom:1px solid var(--border)">日付</th>'
     +'<th style="padding:7px 6px;text-align:left;border-bottom:1px solid var(--border)">案件名</th>'
+    +'<th style="width:150px;padding:7px 6px;text-align:left;border-bottom:1px solid var(--border)">担当者</th>'   // v.171
     +'<th style="width:84px;padding:7px 6px;text-align:right;border-bottom:1px solid var(--border)">見積(税抜)</th>'
     +'<th style="width:72px;padding:7px 6px;text-align:right;border-bottom:1px solid var(--border)">諸経費</th>'
     +'<th style="width:74px;padding:7px 6px;text-align:right;border-bottom:1px solid var(--border)">消費税</th>'
@@ -9295,7 +9322,7 @@ function renderBilling(){
     const collapsed=billingCollapsed.has(g.client);
     html+=`<tr style="background:#EEF3FD">
       <td style="padding:7px 6px;text-align:center;border-bottom:1px solid var(--border)"><input type="checkbox" ${groupChecked?'checked':''} onchange="billingToggleGroup(${gi},this.checked)"></td>
-      <td colspan="2" onclick="billingToggleCollapse(${gi})" style="padding:7px 6px;border-bottom:1px solid var(--border);font-size:13px;font-weight:700;color:#1D4ED8;cursor:pointer;user-select:none"><span style="display:inline-block;width:14px;font-size:10px;color:var(--text-muted)">${collapsed?'▶':'▼'}</span><span onclick="event.stopPropagation();billingToggleClientFilter(${gi})" title="この顧客だけ表示" style="cursor:pointer;text-decoration:underline;text-underline-offset:3px">${escHtml(g.client)}</span> <span style="font-size:10px;font-weight:400;color:var(--text-muted)">${sel.length}件</span></td>
+      <td colspan="3" onclick="billingToggleCollapse(${gi})" style="padding:7px 6px;border-bottom:1px solid var(--border);font-size:13px;font-weight:700;color:#1D4ED8;cursor:pointer;user-select:none"><span style="display:inline-block;width:14px;font-size:10px;color:var(--text-muted)">${collapsed?'▶':'▼'}</span><span onclick="event.stopPropagation();billingToggleClientFilter(${gi})" title="この顧客だけ表示" style="cursor:pointer;text-decoration:underline;text-underline-offset:3px">${escHtml(g.client)}</span> <span style="font-size:10px;font-weight:400;color:var(--text-muted)">${sel.length}件</span></td>
       <td style="padding:7px 6px;text-align:right;border-bottom:1px solid var(--border);font-weight:700">${yen(sub.est)}</td>
       <td style="padding:7px 6px;text-align:right;border-bottom:1px solid var(--border);font-weight:700">${yen(sub.exp)}</td>
       <td style="padding:7px 6px;text-align:right;border-bottom:1px solid var(--border);font-weight:700">${yen(sub.tax)}</td>
@@ -9308,6 +9335,7 @@ function renderBilling(){
         <td style="padding:7px 6px;text-align:center;border-bottom:1px solid #F0EEE8"><input type="checkbox" ${chk?'checked':''} onchange="billingToggle('${r.id}',this.checked)"></td>
         <td style="padding:7px 6px;border-bottom:1px solid #F0EEE8;color:var(--text-muted)">${escHtml(r.date)}</td>
         <td style="padding:7px 6px;border-bottom:1px solid #F0EEE8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escHtml(r.name)}</td>
+        <td style="padding:7px 6px;border-bottom:1px solid #F0EEE8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${escHtml(r.who||'')}">${(()=>{ const _c=cases.find(x=>String(x.id)===String(r.cid)); return _c?_bizAssigneeHtml(_c):''; })()}</td>
         <td style="padding:7px 6px;text-align:right;border-bottom:1px solid #F0EEE8">${_bizNumInput(r.est,`billingEditEst('${r.id}',this.value)`,74)}</td>
         <td style="padding:7px 6px;text-align:right;border-bottom:1px solid #F0EEE8;color:var(--text-muted)">${yen(r.exp)}</td>
         <td style="padding:7px 6px;text-align:right;border-bottom:1px solid #F0EEE8;color:var(--text-muted)">${yen(r.tax)}</td>
@@ -9319,7 +9347,7 @@ function renderBilling(){
       if(r.expenses&&r.expenses.length){
         html+=`<tr>
           <td></td>
-          <td colspan="7" style="padding:2px 6px 7px 16px;border-bottom:1px solid #F0EEE8;font-size:10px;color:var(--text-muted)">
+          <td colspan="8" style="padding:2px 6px 7px 16px;border-bottom:1px solid #F0EEE8;font-size:10px;color:var(--text-muted)">
             諸経費内訳：${r.expenses.map(e=>`${escHtml(e.n||'')} ¥${_bizNumInput(e.a,`billingEditExpense('${r.cid}',${e._ei},this.value)`,64)}`).join('　／　')}
           </td>
         </tr>`;
@@ -9328,7 +9356,7 @@ function renderBilling(){
       if(r.vend&&r.vend.length){
         html+=`<tr>
           <td></td>
-          <td colspan="7" style="padding:2px 6px 7px 16px;border-bottom:1px solid #F0EEE8;font-size:10px;color:#B45309">
+          <td colspan="8" style="padding:2px 6px 7px 16px;border-bottom:1px solid #F0EEE8;font-size:10px;color:#B45309">
             協力会社：${r.vend.map(v=>`${escHtml(v.name)}${v.workers.length?`（${v.workers.map(w=>escHtml(w)).join('・')}）`:''}${v.wTotal?` ¥${v.wTotal.toLocaleString()}`:''}${v.expItems&&v.expItems.length?`＋経費 ${v.expItems.map(e=>`${escHtml(e.n)} ¥${e.a.toLocaleString()}`).join('・')}`:''}`).join('　／　')}
           </td>
         </tr>`;
@@ -9367,7 +9395,7 @@ function billingToggleAll(checked){
 }
 function billingExportCSV(){
   const csvCell=v=>{ const s=String(v==null?'':v); return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s; };
-  const lines=[['顧客名','日付','案件名','見積金額(税抜)','諸経費','諸経費内訳','税抜小計','消費税(10%)','税込金額','備考'].map(csvCell).join(',')];
+  const lines=[['顧客名','日付','案件名','担当者','見積金額(税抜)','諸経費','諸経費内訳','税抜小計','消費税(10%)','税込金額','備考'].map(csvCell).join(',')];   // v.171: 担当者列
   let count=0;
   billingGroups().forEach(g=>{
     g.items.forEach(r=>{
@@ -9375,7 +9403,7 @@ function billingExportCSV(){
       const expDetail=(r.expenses&&r.expenses.length)
         ? r.expenses.map(e=>`${e.n||''}¥${(parseInt(e.a)||0).toLocaleString()}`).join(' / ')
         : '';
-      lines.push([g.client, r.date, r.name, r.est, r.exp, expDetail, r.sub, r.tax, r.total, r.note||''].map(csvCell).join(','));
+      lines.push([g.client, r.date, r.name, r.who||'', r.est, r.exp, expDetail, r.sub, r.tax, r.total, r.note||''].map(csvCell).join(','));
       count++;
     });
   });
@@ -9468,6 +9496,7 @@ function orderRows(){
           rawExpenses:dayRawExp[d]||[],                   // v.90: 編集用（元index付き・期間内の日のみ）
           extraExpenses:(first?extraExpArr:[]),           // v.90: 期間外の経費（どの日か一意でないため読み取り専用）
           workers:hasDaily?(dayWorkers[d]||[]):[],        // v.90: 編集用（旧v.amt互換の行は編集不可）
+          heads:names.length,                             // v.172: その日の人数＝氏名が入っている作業員の数（金額0でも数える）
           note:String((v.dayNotes||{})[d]||''),           // v.91: 備考（案件×業者×日ごと）
           workerDays:names.length?[{d, names}]:[]
         });
@@ -9501,6 +9530,7 @@ function renderOrder(){
     +'<th style="width:30px;padding:7px 6px;border-bottom:1px solid var(--border)"></th>'
     +'<th style="width:88px;padding:7px 6px;text-align:left;border-bottom:1px solid var(--border)">日付</th>'
     +'<th style="padding:7px 6px;text-align:left;border-bottom:1px solid var(--border)">案件名</th>'
+    +'<th style="width:56px;padding:7px 6px;text-align:right;border-bottom:1px solid var(--border)" title="その日に登録されている作業員の数">人数</th>'   // v.172
     +'<th style="width:92px;padding:7px 6px;text-align:right;border-bottom:1px solid var(--border)">支払(税抜)</th>'
     +'<th style="width:78px;padding:7px 6px;text-align:right;border-bottom:1px solid var(--border)">消費税</th>'
     +'<th style="width:92px;padding:7px 6px;text-align:right;border-bottom:1px solid var(--border)">税込</th>'
@@ -9515,6 +9545,7 @@ function renderOrder(){
     html+=`<tr style="background:#FEF3E2">
       <td style="padding:7px 6px;text-align:center;border-bottom:1px solid var(--border)"><input type="checkbox" ${groupChecked?'checked':''} onchange="orderToggleGroup(${gi},this.checked)"></td>
       <td colspan="2" onclick="orderToggleCollapse(${gi})" style="padding:7px 6px;border-bottom:1px solid var(--border);font-size:13px;font-weight:700;color:#B45309;cursor:pointer;user-select:none"><span style="display:inline-block;width:14px;font-size:10px;color:var(--text-muted)">${collapsed?'▶':'▼'}</span>${escHtml(g.vendor)} <span style="font-size:10px;font-weight:400;color:var(--text-muted)">${sel.length}件</span></td>
+      <td style="padding:7px 6px;text-align:right;border-bottom:1px solid var(--border);font-weight:700;color:#B45309" title="延べ人数（選択中の行のみ）">${(()=>{ const h=sel.reduce((n,r)=>n+(r.heads||0),0); return h?h+'人':''; })()}</td>
       <td style="padding:7px 6px;text-align:right;border-bottom:1px solid var(--border);font-weight:700">${yen(sub.amt)}</td>
       <td style="padding:7px 6px;text-align:right;border-bottom:1px solid var(--border);font-weight:700">${yen(sub.tax)}</td>
       <td style="padding:7px 6px;text-align:right;border-bottom:1px solid var(--border);font-weight:700">${yen(sub.total)}</td>
@@ -9526,6 +9557,7 @@ function renderOrder(){
         <td style="padding:7px 6px;text-align:center;border-bottom:1px solid #F0EEE8"><input type="checkbox" ${chk?'checked':''} onchange="orderToggle('${r.key}',this.checked)"></td>
         <td style="padding:7px 6px;border-bottom:1px solid #F0EEE8;color:var(--text-muted)">${escHtml(r.date)}</td>
         <td style="padding:7px 6px;border-bottom:1px solid #F0EEE8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escHtml(r.name)}</td>
+        <td style="padding:7px 6px;text-align:right;border-bottom:1px solid #F0EEE8;font-weight:700;color:${r.heads?'#B45309':'var(--text-muted)'}">${r.heads?r.heads+'人':'—'}</td>
         <td style="padding:7px 6px;text-align:right;border-bottom:1px solid #F0EEE8">${yen(r.amt)}</td>
         <td style="padding:7px 6px;text-align:right;border-bottom:1px solid #F0EEE8;color:var(--text-muted)">${yen(r.tax)}</td>
         <td style="padding:7px 6px;text-align:right;border-bottom:1px solid #F0EEE8">${yen(r.total)}</td>
@@ -9541,7 +9573,7 @@ function renderOrder(){
       if(_expCells.length){
         html+=`<tr>
           <td></td>
-          <td colspan="6" style="padding:2px 6px 4px 16px;border-bottom:${_wRow?'none':'1px solid #F0EEE8'};font-size:10px;color:var(--text-muted)">
+          <td colspan="7" style="padding:2px 6px 4px 16px;border-bottom:${_wRow?'none':'1px solid #F0EEE8'};font-size:10px;color:var(--text-muted)">
             諸経費内訳：${_expCells.join('　／　')}
           </td>
         </tr>`;
@@ -9554,7 +9586,7 @@ function renderOrder(){
           : r.workerDays.map(w=>`${mdW(w.d)} ${w.names.map(n=>escHtml(n)).join('・')}`);
         html+=`<tr>
           <td></td>
-          <td colspan="6" style="padding:2px 6px 7px 16px;border-bottom:1px solid #F0EEE8;font-size:10px;color:var(--text-muted)">
+          <td colspan="7" style="padding:2px 6px 7px 16px;border-bottom:1px solid #F0EEE8;font-size:10px;color:var(--text-muted)">
             作業員：${_wCells.join('　／　')}
           </td>
         </tr>`;
@@ -9567,7 +9599,7 @@ function renderOrder(){
   const tot=all.reduce((a,r)=>({amt:a.amt+r.amt,tax:a.tax+r.tax,total:a.total+r.total}),{amt:0,tax:0,total:0});
   const vendorCount=new Set(all.map(r=>r.vendor)).size;
   if(sumEl) sumEl.innerHTML=
-     `<span style="font-size:12px;color:var(--text-muted)">${periodLabel(orderPeriod)}｜選択 ${all.length}件 ／ 業者${vendorCount}社</span>`
+     `<span style="font-size:12px;color:var(--text-muted)">${periodLabel(orderPeriod)}｜選択 ${all.length}件 ／ 業者${vendorCount}社 ／ 延べ <b style="color:#B45309">${all.reduce((n,r)=>n+(r.heads||0),0)}人</b></span>`
     +`<span style="font-size:12px;color:var(--text)">支払(税抜) ${yen(tot.amt)} ＋ 消費税 ${yen(tot.tax)} ＝ <span style="font-size:14px;font-weight:700">税込 ${yen(tot.total)}</span></span>`;
   const allChk=document.getElementById('order-all');
   if(allChk) allChk.checked=orderRows().every(r=>!orderExcluded.has(r.key));
@@ -9585,7 +9617,7 @@ function orderToggleAll(checked){
 }
 function orderExportCSV(){
   const csvCell=v=>{ const s=String(v==null?'':v); return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s; };
-  const lines=[['協力業者名','日付','案件名','作業員','支払金額(税抜)','諸経費内訳','消費税(10%)','税込金額','備考'].map(csvCell).join(',')];
+  const lines=[['協力業者名','日付','案件名','作業員','人数','支払金額(税抜)','諸経費内訳','消費税(10%)','税込金額','備考'].map(csvCell).join(',')];   // v.172: 人数列
   let count=0;
   // orderRows()が既に帯案件を1日ごとの行に展開済みなので、そのまま1行=1行で出力する
   orderGroups().forEach(g=>{
@@ -9593,7 +9625,7 @@ function orderExportCSV(){
       if(orderExcluded.has(r.key)) return;
       const workerDetail=(r.workerDays&&r.workerDays.length)?r.workerDays.map(w=>w.names.join('・')).join(' / '):'';
       const expDetail=(r.expenses&&r.expenses.length)?r.expenses.map(e=>`${e.n||''}¥${(parseInt(e.a)||0).toLocaleString()}`).join(' / '):'';
-      lines.push([g.vendor,r.date,r.name,workerDetail,r.amt,expDetail,r.tax,r.total,r.note||''].map(csvCell).join(','));
+      lines.push([g.vendor,r.date,r.name,workerDetail,r.heads||0,r.amt,expDetail,r.tax,r.total,r.note||''].map(csvCell).join(','));
       count++;
     });
   });
