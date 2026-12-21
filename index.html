@@ -2004,7 +2004,7 @@ const DEMO_CASES = []
 
 
 const _today=new Date(); let currentUser=null, currentYear=_today.getFullYear(), currentMonth=_today.getMonth();
-const APP_VERSION = 'β v.175';   // ★変更するたびにこの数字を上げる（両画面に自動反映）
+const APP_VERSION = 'β v.176';   // ★変更するたびにこの数字を上げる（両画面に自動反映）
 function _applyVersion(){ document.querySelectorAll('.app-version').forEach(el=>el.textContent=APP_VERSION); }
 if(document.readyState!=='loading') _applyVersion(); else document.addEventListener('DOMContentLoaded', _applyVersion);
 let cases=[...DEMO_CASES], visibleMembers=new Set();
@@ -8785,16 +8785,16 @@ function renderKintai(){
     const alInput = isAdmin()
       ? `<input type="text" value="${_ktEsc(r.al)}" placeholder="記入" onchange="kintaiSetAllowance('${r.ds}',this.value)" style="width:100%;box-sizing:border-box;font-size:12px;padding:3px 8px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text)">`
       : (r.al ? `<span style="font-size:13px">${_ktEsc(r.al)}</span>` : muted);
-    const tdRow = (_mob&&r.names.length) ? tdBase.replace('border-bottom:1px solid var(--border)','border-bottom:none') : tdBase;
+    const tdRow = ((_mob&&r.names.length) ? tdBase.replace('border-bottom:1px solid var(--border)','border-bottom:none') : tdBase) + ';vertical-align:top';   // v.176: 件名が複数行でも上揃え
     return `<tr>
       <td style="${tdRow}">${r.d}日</td>
       <td style="${tdRow};text-align:center;color:${wcol}">${r.dow}</td>
-      <td style="padding:3px 8px;border-bottom:${(_mob&&r.names.length)?'none':'1px solid var(--border)'}">${pill}</td>
-      ${_mob?'':`<td style="${tdBase};white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${_ktEsc(r.names.join('・'))}">${r.names.length?_ktEsc(r.names.join('・')):muted}</td>`}
+      <td style="padding:4px 8px;vertical-align:top;border-bottom:${(_mob&&r.names.length)?'none':'1px solid var(--border)'}">${pill}</td>
+      ${_mob?'':`<td style="${tdRow};line-height:1.45;padding-top:4px;padding-bottom:4px">${r.names.length?r.names.map(n=>`<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${_ktEsc(n)}">${_ktEsc(n)}</div>`).join(''):muted}</td>`}   <!-- v.176: 1案件1行 -->
       <td style="${tdRow}">${r.inT||muted}</td>
       <td style="${tdRow}">${r.outT||muted}</td>
-      <td style="padding:2px 8px;border-bottom:${(_mob&&r.names.length)?'none':'1px solid var(--border)'}">${alInput}</td>
-    </tr>${(_mob&&r.names.length)?`<tr><td colspan="6" style="padding:0 8px 5px 8px;border-bottom:1px solid var(--border);font-size:11px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${_ktEsc(r.names.join('・'))}</td></tr>`:''}`;
+      <td style="padding:3px 8px;vertical-align:top;border-bottom:${(_mob&&r.names.length)?'none':'1px solid var(--border)'}">${alInput}</td>
+    </tr>${(_mob&&r.names.length)?`<tr><td colspan="6" style="padding:0 8px 5px 8px;border-bottom:1px solid var(--border);font-size:11px;color:var(--text-muted);line-height:1.5">${r.names.map(n=>`<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${_ktEsc(n)}</div>`).join('')}</td></tr>`:''}`;
   }).join('');
   const th = 'text-align:left;font-size:12px;font-weight:600;color:var(--text-muted);padding:5px 8px;border-bottom:2px solid var(--border)';
   const html = `<div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden">
