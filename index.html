@@ -2004,7 +2004,7 @@ const DEMO_CASES = []
 
 
 const _today=new Date(); let currentUser=null, currentYear=_today.getFullYear(), currentMonth=_today.getMonth();
-const APP_VERSION = 'β v.174';   // ★変更するたびにこの数字を上げる（両画面に自動反映）
+const APP_VERSION = 'β v.175';   // ★変更するたびにこの数字を上げる（両画面に自動反映）
 function _applyVersion(){ document.querySelectorAll('.app-version').forEach(el=>el.textContent=APP_VERSION); }
 if(document.readyState!=='loading') _applyVersion(); else document.addEventListener('DOMContentLoaded', _applyVersion);
 let cases=[...DEMO_CASES], visibleMembers=new Set();
@@ -10061,9 +10061,12 @@ function renderDaily(){
     <button onclick="adminDailyChangeDate(1)" style="border:none;background:none;cursor:pointer;font-size:18px;color:var(--text-muted);padding:0 4px">›</button>
     <button onclick="adminDailyGoToday()" style="border:none;background:#DBEAFE;color:#1D4ED8;border-radius:99px;padding:2px 10px;font-size:11px;font-weight:600;cursor:pointer">今日</button>
   </div>`;
-  const unsubmitCount = staffsWithCases.length - submittedWithCases.length;
-  html += `<div style="display:flex;gap:8px;margin-bottom:14px">
+  // v.175: 「休み」案件の担当日は未提出に数えない（v.149 の対象漏れ。管理者の日報一覧だけ赤いままだった）
+  const offWithCases = staffsWithCases.filter(m=>!getMyReport(ds, m.id) && isReportExempt(ds, m.id));
+  const unsubmitCount = staffsWithCases.length - submittedWithCases.length - offWithCases.length;
+  html += `<div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap">
     <span style="background:#D1FAE5;color:#065F46;padding:4px 12px;border-radius:99px;font-size:12px;font-weight:500">提出済 ${submittedWithCases.length}名</span>
+    ${offWithCases.length>0?`<span style="background:var(--bg);color:var(--text-muted);border:1px solid var(--border);padding:4px 12px;border-radius:99px;font-size:12px;font-weight:500">🌴 休み ${offWithCases.length}名</span>`:''}
     ${unsubmitCount>0?`<span style="background:#EF4444;color:#fff;padding:4px 14px;border-radius:99px;font-size:12px;font-weight:700">⚠️ 未提出 ${unsubmitCount}名</span>`:''}
   </div>`;
 
@@ -10109,7 +10112,20 @@ function renderDaily(){
     } else {
       // その日に担当案件があるスタッフのみ未提出と表示
       const hasCasesOnDay = cases.some(c=>c.start<=ds&&ds<=c.end&&getAssignees(c).includes(m.id));
-      if(hasCasesOnDay){
+      if(hasCasesOnDay && isReportExempt(ds, m.id)){
+        // v.175: 休み案件の担当日 → 赤くせず「休み」で出す（提出済にするボタンも不要）
+        const _hn=(()=>{ const c=cases.find(x=>{ const st=x.start,en=x.end||x.start; return st && ds>=st && ds<=en && getAssignees(x).map(String).includes(String(m.id)) && String(x.name||'').includes('休み'); }); return c?String(c.name||''):''; })();
+        html += `<div style="border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:10px;background:var(--bg)">
+          <div style="display:flex;align-items:center;gap:10px">
+            <div style="width:36px;height:36px;border-radius:50%;background:${m.color};display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#fff;opacity:0.7">${m.name[0]}</div>
+            <div>
+              <div style="font-size:13px;font-weight:600;color:var(--text)">${escHtml(m.name)}</div>
+              <div style="font-size:11px;color:var(--text-muted);margin-top:1px">🌴 休み${_hn&&_hn!=='休み'?'（'+escHtml(_hn)+'）':''}　日報は不要です</div>
+            </div>
+            <div style="margin-left:auto"><span style="background:var(--surface);color:var(--text-muted);border:1px solid var(--border);border-radius:99px;padding:2px 10px;font-size:10px;font-weight:600">休み</span></div>
+          </div>
+        </div>`;
+      } else if(hasCasesOnDay){
         html += `<div style="border:2px solid #EF4444;border-radius:10px;padding:12px 14px;margin-bottom:10px;background:linear-gradient(135deg,#FFF5F5,#FEE2E2)">
           <div style="display:flex;align-items:center;gap:10px">
             <div style="width:36px;height:36px;border-radius:50%;background:${m.color};display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#fff;border:2px solid #EF4444">${m.name[0]}</div>
